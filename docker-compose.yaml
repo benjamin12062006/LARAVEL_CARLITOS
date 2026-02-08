@@ -1,0 +1,52 @@
+version: '3.9'
+services:
+  server:
+    # image: nginx:latest
+    build:
+      context: .
+      dockerfile: dockerfiles/nginx.dockerfile
+    ports:
+      - "8000:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php
+      - mariadb
+      - composer
+  
+  php:
+    build:
+      context: .  # puede ser . o ./dockerfiles dependiendo de la estructura de tu proyecto
+      dockerfile: dockerfiles/php.dockerfile
+    volumes:
+      - ./backend:/var/www/html:delegated # delegated para mejorar el rendimiento en Mac y priorizar la escritura
+    ports:
+      - "9000:9000"
+  mariadb:
+    image: mariadb:latest
+    env_file:
+      - ./env/mariadb.env
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+
+
+  composer:
+    build:
+      context: .
+      dockerfile: dockerfiles/composer.dockerfile
+    volumes:
+      - ./backend:/var/www/html
+  artisan:
+    build:
+      context: .
+      dockerfile: dockerfiles/php.dockerfile
+    volumes:
+      - ./backend:/var/www/html
+    entrypoint: ["php", "/var/www/html/artisan"]
+
+
+volumes:
+    mariadb_data:
